@@ -12,5 +12,4 @@
 # BEGIN skillctl managed skills
 !/skills/
 /skills/*
-!/skills/comfyui-imagegen/
 # END skillctl managed skills

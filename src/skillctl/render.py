@@ -30,6 +30,7 @@ def _split(markdown: str) -> tuple[str, str, str, str]:
 def _frontmatter(markdown: str):
     bom, opening, yaml_text, tail = _split(markdown)
     yaml = YAML(typ="rt")
+    yaml.preserve_quotes = True
     yaml.allow_duplicate_keys = False
     try:
         metadata = yaml.load(yaml_text)

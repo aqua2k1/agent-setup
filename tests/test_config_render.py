@@ -170,6 +170,36 @@ def test_render_explicit_true_false_inheritance_and_idempotence():
     assert skill_name(false) == "demo"
 
 
+@pytest.mark.parametrize("quote", ['"', "'"])
+def test_render_preserves_metadata_quotes_when_applying_overrides(quote):
+    fields = {
+        "version": "6.7.0",
+        "copyright": "Copyright (c) 2025-2026 Hugo He",
+        "license": "MIT",
+        "official_repository": "https://github.com/hugohe3/ppt-master",
+    }
+    metadata = "metadata:\n" + "".join(
+        f"  {key}: {quote}{value}{quote}\n" for key, value in fields.items()
+    )
+    sponsors = ["SPONSORS.md", "SPONSORS_CN.md"]
+    metadata += "  sponsors:\n" + "".join(
+        f"    - {quote}{value}{quote}\n" for value in sponsors
+    )
+    original = (
+        "---\nname: ppt-master\ndescription: Valid\n"
+        + metadata + "---\n# Body\n"
+    )
+    assert render_skill(original, {}) == original
+    rendered = render_skill(original, {"disable-model-invocation": False})
+    for key, value in fields.items():
+        assert f"{key}: {quote}{value}{quote}" in rendered
+    for value in sponsors:
+        assert f"- {quote}{value}{quote}" in rendered
+    assert "disable-model-invocation: false" in rendered
+    assert rendered.endswith("---\n# Body\n")
+    assert render_skill(rendered, {"disable-model-invocation": False}) == rendered
+
+
 def test_render_accepts_frontmatter_ending_at_eof_without_newline():
     original = "---\nname: demo\ndescription: Valid\ndisable-model-invocation: true\n---"
     assert skill_name(original) == "demo"

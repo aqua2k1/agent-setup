@@ -5,10 +5,6 @@ path = "archify"
 frontmatter = {disable-model-invocation = true}
 
 [[skills]]
-name = "comfyui-imagegen"
-repo = "local"
-
-[[skills]]
 name = "math-modeling"
 repo = "https://github.com/XiaoMaColtAI/math-modeling-skill.git"
 frontmatter = {disable-model-invocation = true}
