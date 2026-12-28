@@ -9,7 +9,5 @@
 **/node_modules/
 **/.venv/
 **/venv/
-# BEGIN skillctl managed skills
-!/skills/
+# Installed skill content is not committed
 /skills/*
-# END skillctl managed skills
