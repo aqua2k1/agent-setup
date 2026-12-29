@@ -15,8 +15,6 @@ set -eo pipefail
 HOME_DIR="${SKILLCTL_HOME:-$HOME/.agents}"
 CONFIG="$HOME_DIR/config.toml"
 SKILLS_DIR="$HOME_DIR/skills"
-STATE_DIR="$HOME_DIR/.state"
-MANAGED_FILE="$STATE_DIR/managed"
 
 ERRORS=()
 
@@ -170,7 +168,7 @@ cmd_dry_run() {
     print_errors
     exit 1
   fi
-  local i n=${#NAMES[@]} m
+  local i n=${#NAMES[@]} d
   for ((i = 0; i < n; i++)); do
     local name="${NAMES[$i]}" repo="${REPOS[$i]}" path="${PATHS[$i]}" dmi="${DMIS[$i]}"
     case "$repo" in
@@ -179,10 +177,12 @@ cmd_dry_run() {
       *)     printf '%-18s git    %s (path=%s, disable-model-invocation=%s)\n' "$name" "$repo" "$path" "${dmi:-keep}" ;;
     esac
   done
-  if [ -f "$MANAGED_FILE" ]; then
-    while IFS= read -r m; do
-      in_config "$m" || printf '%-16s remove\n' "$m"
-    done < "$MANAGED_FILE"
+  if [ -d "$SKILLS_DIR" ]; then
+    for d in "$SKILLS_DIR"/*/; do
+      [ -d "$d" ] || continue
+      name="${d%/}"; name="${name##*/}"
+      in_config "$name" || printf '%-16s remove\n' "$name"
+    done
   fi
 }
 
@@ -192,22 +192,10 @@ cmd_sync() {
     print_errors
     exit 1
   fi
-  mkdir -p "$SKILLS_DIR" "$STATE_DIR"
+  mkdir -p "$SKILLS_DIR"
 
-  local i n=${#NAMES[@]} m
-  local -a git_names=()
+  local i n=${#NAMES[@]} d
   local changed=0
-
-  # Remove managed skills that left the config.
-  if [ -f "$MANAGED_FILE" ]; then
-    while IFS= read -r m; do
-      if ! in_config "$m"; then
-        rm -rf "$SKILLS_DIR/$m"
-        printf 'Removed %s\n' "$m"
-        changed=1
-      fi
-    done < "$MANAGED_FILE"
-  fi
 
   for ((i = 0; i < n; i++)); do
     local name="${NAMES[$i]}" repo="${REPOS[$i]}" path="${PATHS[$i]}" dmi="${DMIS[$i]}"
@@ -222,20 +210,24 @@ cmd_sync() {
       *)
         apply_git "$name" "$repo" "$path"
         apply_dmi "$SKILLS_DIR/$name/SKILL.md" "$dmi"
-        git_names+=("$name")
         printf 'Updated %s\n' "$name"
         changed=1
         ;;
     esac
   done
 
-  # Record managed (git) skill names for future removals.
-  : > "$MANAGED_FILE"
-  for m in "${git_names[@]}"; do
-    printf '%s\n' "$m" >> "$MANAGED_FILE"
-  done
+  # Declarative alignment: drop any skills/ directory not declared in config.
+  if [ -d "$SKILLS_DIR" ]; then
+    for d in "$SKILLS_DIR"/*/; do
+      [ -d "$d" ] || continue
+      name="${d%/}"; name="${name##*/}"
+      in_config "$name" || { rm -rf "$d"; printf 'Removed %s\n' "$name"; changed=1; }
+    done
+  fi
 
-  [ "$changed" -eq 1 ] && printf 'Run /reload in Pi to refresh skills.\n'
+  if [ "$changed" -eq 1 ]; then
+    printf 'Run /reload in Pi to refresh skills.\n'
+  fi
 }
 
 # ---------- entry ----------

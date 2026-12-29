@@ -1,5 +1,4 @@
-# Runtime state and build/test artifacts
-/.state/
+# Build/test artifacts
 /dist/
 .pytest_cache/
 *.egg-info/

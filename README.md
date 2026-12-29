@@ -1,6 +1,6 @@
 # sc — 轻量 skill 更新工具
 
-单个 bash 脚本。读取 `config.toml`，把 `skills/` 目录与配置对齐：从 Git 拉取 skill、应用 frontmatter 开关、删除已移出配置的 skill。仅此而已，无需安装。
+单个 bash 脚本。读取 `config.toml`，把 `skills/` 目录与配置对齐：从 Git 拉取 skill、应用 frontmatter 开关、删除 skills/ 中不在配置里的目录。`config.toml` 是唯一 source，`skills/` 只是它的投影。仅此而已，无需安装。
 
 ## 依赖
 
@@ -44,7 +44,7 @@ disable-model-invocation = true                 # 可选；写入已安装的 SK
 
 Git 来源走浅克隆（`--depth=1 --filter=blob:none`）+ cone 模式稀疏检出，只取所需路径，拷贝到 `skills/<name>/` 后丢弃克隆——安装结果是普通目录，不含 `.git`。
 
-sc 从 Git 安装的 skill 记录在 `.state/managed`。某条目从配置移除后，下次 `sync` 会删除其目录；`local` 与 `skip` 的目录从不删除。未跟踪的目录 sc 一概不碰。
+`config.toml` 是唯一真相：`sync` 会删除 `skills/` 中任何未出现在配置里的目录（包括手动添加的），所以移除一个条目即等于删除它的目录。`local` 与 `skip` 条目仍在配置中，其目录得以保留。
 
 `sync` 后在 Pi 执行 `/reload` 刷新 skill。
 
